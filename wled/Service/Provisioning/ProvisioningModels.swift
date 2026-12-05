@@ -30,6 +30,8 @@ enum ProvisioningDefaults {
     static let deviceName = "Living Room Parol"
     /// WLED keeps 32 bytes of the device name (`id.name`).
     static let deviceNameMaxBytes = 32
+    /// The name WLED gives a lantern that was never named.
+    static let wledDefaultName = "WLED"
 }
 
 struct ProvisioningRequest {
@@ -46,6 +48,9 @@ struct ProvisioningRequest {
     var deviceName: String?
     /// Give the lantern its own WiFi name and random password (see `LanternWifi`) instead of WLED-AP / wled1234.
     var secureLanternWifi = true
+    /// `deviceName` is only the suggested name: a lantern that already has a name of its own (set up before)
+    /// keeps it.
+    var keepExistingName = false
 }
 
 /// What setup did: the added device and the lantern's own WiFi as set (nil if left as it was).
@@ -101,10 +106,11 @@ enum ProvisioningPayloads {
         timezone: WledTimezoneSetting? = nil,
         led: [String: Any]? = nil,
         name: String? = nil,
-        ap: [String: Any]? = nil
+        ap: [String: Any]? = nil,
+        ins: [[String: Any]]? = nil
     ) throws -> Data {
         var payload: [String: Any] = [
-            "nw": ["ins": [["ssid": ssid, "psk": password]]]
+            "nw": ["ins": ins ?? [["ssid": ssid, "psk": password]]]
         ]
         if let timezone {
             payload["if"] = ["ntp": TimezonePayloads.ntpConfig(timezone)]

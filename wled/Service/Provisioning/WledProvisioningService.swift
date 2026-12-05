@@ -44,7 +44,15 @@ final class WledProvisioningService {
 
             onProgress(.sendingCredentials)
             lanternWifi = makeLanternWifi(for: request, mac: info.mac)
-            try await postCredentials(session, request, led: await powerLimit(session), lanternWifi: lanternWifi)
+            let cfg = await readConfig(session)
+            var sent = request
+            sent.deviceName = nameToSend(request, info: info)
+            try await postCredentials(
+                session, sent,
+                led: cfg.flatMap { ProvisioningPayloads.powerLimitConfig($0) },
+                lanternWifi: lanternWifi,
+                homeWifis: cfg.map { homeWifiList($0, request: request, info: info) }
+            )
 
             onProgress(.rebootingDevice)
             try await Task.sleep(for: ProvisioningDefaults.configWriteGrace)
@@ -152,20 +160,37 @@ final class WledProvisioningService {
         throw ProvisioningError.notAWledDevice
     }
 
-    /// The brightness limiter for the lanterns' power supply (`ProvisioningDefaults.powerLimitMilliamps`),
-    /// sent with the WiFi credentials. Nil if the device's LED setup could not be read: setup goes on without it.
-    private func powerLimit(_ session: URLSession) async -> [String: Any]? {
+    /// The lantern's settings, used for the brightness limiter (`ProvisioningDefaults.powerLimitMilliamps`) and
+    /// its list of home WiFis. Nil if they could not be read: setup goes on without either.
+    private func readConfig(_ session: URLSession) async -> [String: Any]? {
         guard let url = try? apURL("/json/cfg"),
-              let response = try? await session.data(from: url),
-              let cfg = (try? JSONSerialization.jsonObject(with: response.0)) as? [String: Any] else { return nil }
-        return ProvisioningPayloads.powerLimitConfig(cfg)
+              let response = try? await session.data(from: url) else { return nil }
+        return (try? JSONSerialization.jsonObject(with: response.0)) as? [String: Any]
+    }
+
+    /// The lantern's home WiFis with the new one added (see `HomeWifis`), so it still joins the WiFis it knew
+    /// when it is taken back there. With all places taken, the last one is replaced.
+    private func homeWifiList(_ cfg: [String: Any], request: ProvisioningRequest, info: Info) -> [[String: Any]] {
+        let several = HomeWifis.supportsSeveral(info.version)
+        let slot = HomeWifis.slot(for: request.homeSsid, in: cfg, several: several) ?? .add(HomeWifis.max - 1)
+        return HomeWifis.ins(
+            cfg, index: slot.index, ssid: request.homeSsid, password: request.homePassword, several: several
+        )
+    }
+
+    /// A lantern set up before keeps its name unless the user typed a new one.
+    private func nameToSend(_ request: ProvisioningRequest, info: Info) -> String? {
+        let current = info.name.trimmingCharacters(in: .whitespaces)
+        let named = !current.isEmpty && current != ProvisioningDefaults.wledDefaultName
+        return request.keepExistingName && named ? nil : request.deviceName
     }
 
     private func postCredentials(
         _ session: URLSession,
         _ request: ProvisioningRequest,
         led: [String: Any]?,
-        lanternWifi: LanternWifiCredentials?
+        lanternWifi: LanternWifiCredentials?,
+        homeWifis: [[String: Any]]?
     ) async throws {
         var urlRequest = URLRequest(url: try apURL("/json/cfg"))
         urlRequest.httpMethod = "POST"
@@ -176,7 +201,8 @@ final class WledProvisioningService {
             timezone: request.timezone,
             led: led,
             name: request.deviceName,
-            ap: lanternWifi.map(LanternWifi.apConfig)
+            ap: lanternWifi.map(LanternWifi.apConfig),
+            ins: homeWifis
         )
         let (_, response) = try await session.data(for: urlRequest)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {

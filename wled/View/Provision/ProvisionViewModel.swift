@@ -6,6 +6,8 @@ final class ProvisionViewModel: ObservableObject {
 
     /// The lantern's name, saved on it so every phone shows the same name.
     @Published var deviceName: String = ProvisioningDefaults.deviceName
+    /// The name filled in for the user. Left as is, a lantern set up before keeps its own name.
+    private var suggestedName = ProvisioningDefaults.deviceName
     @Published var homeSsid: String = ""
     @Published var homePassword: String = ""
     /// Start of the device's setup network name. Factory-flashed products may use their own.
@@ -42,10 +44,14 @@ final class ProvisionViewModel: ObservableObject {
         return LanternWifiChoice.of(LanternWifiStore.shared.all, names: names)
     }
 
-    /// Sets the setup network to a lantern's own WiFi saved on this phone.
-    func use(_ credentials: LanternWifiCredentials) {
-        apSsidPrefix = credentials.ssid
-        apPassword = credentials.password
+    /// Sets the setup network to a lantern's own WiFi saved on this phone, and its name unless one was typed.
+    func use(_ choice: LanternWifiChoice) {
+        apSsidPrefix = choice.wifi.ssid
+        apPassword = choice.wifi.password
+        if let name = choice.lanternName, deviceName == suggestedName {
+            deviceName = name
+            suggestedName = name
+        }
     }
 
     func start() {
@@ -80,7 +86,8 @@ final class ProvisionViewModel: ObservableObject {
             apSsidPrefix: prefix,
             apPassword: apPassword.isEmpty ? nil : apPassword,
             timezone: TimezoneCatalog.setting(for: TimeZone.current.identifier),
-            deviceName: name
+            deviceName: name,
+            keepExistingName: name == suggestedName
         )
 
         task = Task { [weak self] in

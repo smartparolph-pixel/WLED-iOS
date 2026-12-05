@@ -92,7 +92,7 @@ struct ProvisionView: View {
                         .font(.caption)
                     ForEach(saved, id: \.self) { choice in
                         Button {
-                            viewModel.use(choice.wifi)
+                            viewModel.use(choice)
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(choice.lanternName ?? choice.wifi.ssid)

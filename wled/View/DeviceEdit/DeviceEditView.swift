@@ -23,6 +23,15 @@ struct DeviceEditView: View {
                 }
                 .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
 
+                if device.isDirect {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Moved to a new place? Connect the Parol to the WiFi there.")
+                            .font(.callout)
+                        NavigationLink("Connect to a new WiFi") { homeWifi }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
                 VStack(alignment: .leading) {
                     Text("Lantern Name")
                     TextField("Lantern Name", text: $viewModel.lanternName)
@@ -82,6 +91,14 @@ struct DeviceEditView: View {
                 .padding(.top)
 
                 NavigationLink {
+                    homeWifi
+                } label: {
+                    Label("Home WiFi", systemImage: "house")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+
+                NavigationLink {
                     LanternWifiView(address: device.address, mac: device.device.macAddress)
                 } label: {
                     Label("Parol WiFi", systemImage: "wifi")
@@ -109,6 +126,12 @@ struct DeviceEditView: View {
         }
         .navigationTitle("Edit Device")
         .navigationBarTitleDisplayMode(.large)
+    }
+
+    private var homeWifi: some View {
+        HomeWifiView(
+            address: device.address, firmwareVersion: device.stateInfo?.info.version, direct: device.isDirect
+        )
     }
 }
 
