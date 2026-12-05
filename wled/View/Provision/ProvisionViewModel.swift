@@ -30,9 +30,16 @@ final class ProvisionViewModel: ObservableObject {
         }
     }
 
-    /// Lantern WiFis saved on this phone, offered as the setup network when setting a lantern up again.
-    var savedLanternWifis: [LanternWifiCredentials] {
-        LanternWifiStore.shared.all.values.sorted { $0.ssid < $1.ssid }
+    /// Lantern WiFis saved on this phone, offered as the setup network when setting a lantern up again,
+    /// each with its lantern's name when this phone knows the lantern.
+    var savedLanternWifis: [LanternWifiChoice] {
+        let request = NSFetchRequest<Device>(entityName: "Device")
+        let devices = (try? PersistenceController.shared.container.viewContext.fetch(request)) ?? []
+        var names: [String: String] = [:]
+        for device in devices {
+            if let mac = device.macAddress, !mac.isEmpty { names[mac] = device.displayName }
+        }
+        return LanternWifiChoice.of(LanternWifiStore.shared.all, names: names)
     }
 
     /// Sets the setup network to a lantern's own WiFi saved on this phone.

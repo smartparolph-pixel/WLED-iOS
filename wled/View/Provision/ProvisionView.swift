@@ -90,8 +90,17 @@ struct ProvisionView: View {
                 if !saved.isEmpty {
                     Text("Setting up a Parol again? Use its own WiFi:")
                         .font(.caption)
-                    ForEach(saved, id: \.self) { credentials in
-                        Button(credentials.ssid) { viewModel.use(credentials) }
+                    ForEach(saved, id: \.self) { choice in
+                        Button {
+                            viewModel.use(choice.wifi)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(choice.lanternName ?? choice.wifi.ssid)
+                                if choice.lanternName != nil {
+                                    Text(choice.wifi.ssid).font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
                     }
                 }
                 TextField("Setup network name starts with", text: $viewModel.apSsidPrefix)

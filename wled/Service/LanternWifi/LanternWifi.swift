@@ -155,3 +155,27 @@ final class LanternWifiStore: ObservableObject {
         return saved
     }
 }
+
+/// A lantern WiFi saved on this phone, with the name of the lantern it belongs to when this phone knows it.
+struct LanternWifiChoice: Hashable {
+    let wifi: LanternWifiCredentials
+    let lanternName: String?
+
+    /// One choice per saved WiFi, named after the lantern with the same MAC (`names`, any MAC format),
+    /// sorted by lantern name or, without one, by WiFi name.
+    static func of(_ wifis: [String: LanternWifiCredentials], names: [String: String]) -> [LanternWifiChoice] {
+        let byMac = Dictionary(names.map { (normalized($0.key), $0.value) }, uniquingKeysWith: { first, _ in first })
+        return wifis.map { mac, wifi in
+            let name = byMac[normalized(mac)]?.trimmingCharacters(in: .whitespacesAndNewlines)
+            return LanternWifiChoice(wifi: wifi, lanternName: name?.isEmpty == false ? name : nil)
+        }
+        .sorted {
+            ($0.lanternName ?? $0.wifi.ssid).localizedCaseInsensitiveCompare($1.lanternName ?? $1.wifi.ssid)
+                == .orderedAscending
+        }
+    }
+
+    private static func normalized(_ mac: String) -> String {
+        mac.lowercased().filter { $0.isLetter || $0.isNumber }
+    }
+}

@@ -146,7 +146,9 @@ struct PresetPackInstaller {
         let verified = created == 0 ? true : try await verify(plans)
         // Best effort: a failure here must not hide that the playlists are ready.
         let playlists = PowerOn.playlistIds(presets).union(ids.values)
-        await ensurePowerOn(playlistIds: playlists, skyId: ids[PresetPacks.playsAfterSetup.playlist.name])
+        await ensurePowerOn(
+            playlistIds: playlists, skyId: ids[PresetPacks.playsAfterSetup.playlist.name], presets: presets
+        )
         return .ready(
             playlistIds: ids, created: created, unavailable: unavailable, verified: verified,
             custom: DevicePresets(parsing: presets).custom
@@ -197,9 +199,16 @@ struct PresetPackInstaller {
         return true
     }
 
-    /// Reads presets.json back once. Planning again without any effects can only reuse what is on the
-    /// device, so every playlist that was planned should now be found as is.
+    /// Reads presets.json back. Planning again without any effects can only reuse what is on the device, so
+    /// every playlist that was planned should now be found as is. The device may still be writing the last
+    /// playlist, so a miss is checked once more after a pause before it is reported.
     private func verify(_ plans: [(pack: PresetPack, plan: PackPlan)]) async throws -> Bool {
+        if try await confirmed(plans) { return true }
+        try await Task.sleep(for: .milliseconds(1500))
+        return try await confirmed(plans)
+    }
+
+    private func confirmed(_ plans: [(pack: PresetPack, plan: PackPlan)]) async throws -> Bool {
         guard let presets = try await readPresets() else { return false }
         let after = PresetPackPlanner.planAll(plans.map(\.pack), presets: presets, effects: [])
         return zip(plans, after).allSatisfy { pair in
@@ -288,29 +297,39 @@ struct PresetPackInstaller {
     }
 
     /// Makes the lantern start 🎆 Sky Full of Sparks at 100% when power comes back, unless another power-on
-    /// playlist is already set and is still a playlist. A settings PIN on the lantern makes this a no-op.
-    private func ensurePowerOn(playlistIds: Set<Int>, skyId: Int?) async {
-        guard let data = try? await get("/json/cfg"),
-              let cfg = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+    /// playlist is already set and is still a playlist. "Turn on" schedules are pointed at the same playlist.
+    /// A settings PIN on the lantern makes this a no-op.
+    private func ensurePowerOn(playlistIds: Set<Int>, skyId: Int?, presets: [String: Any]) async {
+        guard let cfg = await readConfig(),
               let target = PowerOn.presetToSet(
                 current: PowerOn.bootPreset(cfg), playlistIds: playlistIds, defaultId: skyId
               ),
-              let body = try? PowerOn.configJSON(presetId: target, brightness: PowerOn.fullBrightness)
+              let body = try? ChosenPlaylist.configJSON(
+                cfg: cfg, presets: presets, playlistId: target, brightness: PowerOn.fullBrightness
+              )
         else { return }
         _ = try? await postConfig(body)
     }
 
-    /// Makes the lantern start playlist `id` when power comes back.
-    func setPowerOn(id: Int) async -> Bool {
-        guard let body = try? PowerOn.configJSON(presetId: id) else { return false }
+    /// Keeps playlist `id` as the chosen one: it starts when power comes back and when a "Turn on" schedule
+    /// fires (see `ChosenPlaylist`).
+    func choose(id: Int) async -> Bool {
+        guard let cfg = await readConfig(),
+              let presets = try? await readPresets(),
+              let body = try? ChosenPlaylist.configJSON(cfg: cfg, presets: presets, playlistId: id)
+        else { return false }
         return (try? await postConfig(body)) ?? false
     }
 
     /// The playlist the lantern starts when power comes back; 0 means none.
     func powerOnId() async -> Int {
-        guard let data = try? await get("/json/cfg"),
-              let cfg = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return 0 }
+        guard let cfg = await readConfig() else { return 0 }
         return PowerOn.bootPreset(cfg)
+    }
+
+    private func readConfig() async -> [String: Any]? {
+        guard let data = try? await get("/json/cfg") else { return nil }
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
     }
 
     /// - Returns: true for a 2xx answer.

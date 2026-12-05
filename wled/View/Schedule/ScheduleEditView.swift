@@ -29,7 +29,10 @@ struct ScheduleEditView: View {
                 atSection(editor)
             }
             Section("Turn Device") {
-                actionRow(.turnOn, String(localized: "On"), editor)
+                actionRow(
+                    .turnOn, String(localized: "On"), editor,
+                    detail: viewModel.turnOnPlaylistName.map { String(localized: "Plays \($0)") }
+                )
                 actionRow(.turnOff, String(localized: "Off"), editor)
                 if case .preset(_, let name) = editor.action {
                     actionRow(
@@ -128,12 +131,19 @@ struct ScheduleEditView: View {
 
     // MARK: - Turn Device
 
-    private func actionRow(_ action: ScheduleViewModel.Action, _ label: String, _ editor: ScheduleViewModel.Editor) -> some View {
+    private func actionRow(
+        _ action: ScheduleViewModel.Action, _ label: String, _ editor: ScheduleViewModel.Editor, detail: String? = nil
+    ) -> some View {
         Button {
             viewModel.editor?.action = action
         } label: {
             HStack {
-                Text(label).foregroundStyle(.primary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(label).foregroundStyle(.primary)
+                    if let detail {
+                        Text(detail).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
                 Spacer()
                 if editor.action == action {
                     Image(systemName: "checkmark").foregroundStyle(.tint)

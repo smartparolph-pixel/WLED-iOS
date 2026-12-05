@@ -59,4 +59,24 @@ struct LanternWifiTests {
         #expect(reported.ssid == "WLED-AP")
         #expect(reported.passwordLength == 8)
     }
+
+    @Test func choicesShowTheLanternNameForTheSameMac() {
+        let wifis = [
+            "aabbccddeeff": LanternWifiCredentials(ssid: "Parol-EEFF", password: "x1234567"),
+            "112233445566": LanternWifiCredentials(ssid: "Parol-5566", password: "y1234567"),
+        ]
+        let choices = LanternWifiChoice.of(wifis, names: ["AA:BB:CC:DD:EE:FF": "Garden Parol"])
+        #expect(choices.map(\.lanternName) == ["Garden Parol", nil])
+        #expect(choices.map(\.wifi.ssid) == ["Parol-EEFF", "Parol-5566"])
+    }
+
+    @Test func choicesWithoutANameAreSortedByWifiName() {
+        let wifis = [
+            "b": LanternWifiCredentials(ssid: "parol-b", password: "x1234567"),
+            "a": LanternWifiCredentials(ssid: "Parol-A", password: "y1234567"),
+        ]
+        let choices = LanternWifiChoice.of(wifis, names: ["b": "  "])
+        #expect(choices.map(\.wifi.ssid) == ["Parol-A", "parol-b"])
+        #expect(choices.allSatisfy { $0.lanternName == nil })
+    }
 }

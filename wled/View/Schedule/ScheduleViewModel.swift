@@ -33,6 +33,8 @@ final class ScheduleViewModel: ObservableObject {
     @Published private(set) var needsPin = false
     @Published var pin = ""
     @Published var editor: Editor?
+    /// The playlist chosen in "Presets & Playlists" (`ChosenPlaylist`); "Turn on" schedules start it.
+    @Published private(set) var chosenPlaylistId: Int?
 
     private let address: String?
     private let currentFormat: Bool
@@ -51,7 +53,13 @@ final class ScheduleViewModel: ObservableObject {
         ScheduleTrigger.allCases.contains { limits.canAdd(schedules, $0) }
     }
 
+    /// Name of the playlist a "Turn on" schedule starts, if one is chosen.
+    var turnOnPlaylistName: String? {
+        chosenPlaylistId.flatMap { presets[$0] }.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
     func action(for schedule: Schedule) -> Action {
+        if let chosenPlaylistId, schedule.presetId == chosenPlaylistId { return .turnOn }
         switch presets[schedule.presetId] {
         case SchedulePresets.onName: return .turnOn
         case SchedulePresets.offName: return .turnOff
@@ -79,6 +87,8 @@ final class ScheduleViewModel: ObservableObject {
             let ins = (cfg["timers"] as? [String: Any])?["ins"] as? [Any] ?? []
             schedules = ScheduleCodec.decode(ins, currentFormat: currentFormat)
             presets = SchedulePresets.names(presetJSON)
+            let powerOn = PowerOn.bootPreset(cfg)
+            chosenPlaylistId = PowerOn.playlistIds(presetJSON).contains(powerOn) ? powerOn : nil
             ntpEnabled = (ntp?["en"] as? Bool) ?? false
             let latitude = (ntp?["lt"] as? NSNumber)?.doubleValue ?? 0
             let longitude = (ntp?["ln"] as? NSNumber)?.doubleValue ?? 0
@@ -195,7 +205,9 @@ final class ScheduleViewModel: ObservableObject {
     private func presetId(for action: Action) async -> Int? {
         switch action {
         case .preset(let id, _): return id
-        case .turnOn: return await ensurePreset(SchedulePresets.onName, on: true)
+        case .turnOn:
+            if let chosenPlaylistId { return chosenPlaylistId }
+            return await ensurePreset(SchedulePresets.onName, on: true)
         case .turnOff: return await ensurePreset(SchedulePresets.offName, on: false)
         }
     }
@@ -239,6 +251,13 @@ final class ScheduleViewModel: ObservableObject {
         if let location {
             ntp["lt"] = location.0
             ntp["ln"] = location.1
+        }
+        // Older "Turn on" schedules that only switch the lights on are moved to the chosen playlist too.
+        var updated = updated
+        if let chosenPlaylistId {
+            for index in updated.indices where presets[updated[index].presetId] == SchedulePresets.onName {
+                updated[index].presetId = chosenPlaylistId
+            }
         }
         do {
             let timers = ScheduleCodec.encode(updated, currentFormat: currentFormat)

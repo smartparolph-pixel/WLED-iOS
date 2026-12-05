@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The device's playlists (`PresetPacks.all`, then the user's own). Any built-in ones that are missing are
-/// added without asking when this opens; tapping one plays it, and the one playing is ticked. Edit, at the
+/// added without asking when this opens; tapping one plays it and keeps it as the chosen playlist
+/// (`ChosenPlaylist`). The one playing is ticked; the chosen one, when not playing, is marked "Selected". Edit, at the
 /// bottom, opens `PresetEditorView`.
 struct PresetPacksView: View {
     @ObservedObject var device: DeviceWithState
@@ -10,6 +11,8 @@ struct PresetPacksView: View {
     /// Id of the playlist being started, if any.
     @State private var starting: Int?
     @State private var playFailed = false
+    /// The playlist kept for power-up and "Turn on" schedules (`ChosenPlaylist`); 0 when none.
+    @State private var chosenId = 0
     @State private var confirmingRepair = false
     @State private var repairing = false
     /// Why the last repair did not work, if it did not.
@@ -48,6 +51,10 @@ struct PresetPacksView: View {
                                     Image(systemName: "checkmark")
                                         .foregroundStyle(Color.accentColor)
                                         .accessibilityLabel("Playing")
+                                } else if id != nil && id == chosenId {
+                                    Text("Selected")
+                                        .font(.footnote)
+                                        .foregroundStyle(.secondary)
                                 }
                             }
                         }
@@ -76,7 +83,7 @@ struct PresetPacksView: View {
                     }
                 }
             } header: {
-                Text("Tap a playlist to play it on this device.")
+                Text("Tap a playlist to play it. It is kept: it comes back after a power cut and when a schedule turns the lantern on.")
                     .textCase(nil)
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
@@ -124,8 +131,10 @@ struct PresetPacksView: View {
             prepare()
             return
         }
-        let result = await PresetPackInstaller(address: address).ensureAll()
+        let installer = PresetPackInstaller(address: address)
+        let result = await installer.ensureAll()
         if case .ready = result { setup = result }
+        chosenId = await installer.powerOnId()
     }
 
     /// Adds any missing playlists without asking.
@@ -136,7 +145,9 @@ struct PresetPacksView: View {
         }
         setup = nil
         Task {
-            setup = await PresetPackInstaller(address: address).ensureAll()
+            let installer = PresetPackInstaller(address: address)
+            setup = await installer.ensureAll()
+            chosenId = await installer.powerOnId()
         }
     }
 
@@ -164,7 +175,10 @@ struct PresetPacksView: View {
         starting = id
         playFailed = false
         Task {
-            playFailed = !(await PresetPackInstaller(address: address).play(id: id))
+            let installer = PresetPackInstaller(address: address)
+            let played = await installer.play(id: id)
+            playFailed = !played
+            if played, await installer.choose(id: id) { chosenId = id }
             starting = nil
         }
     }

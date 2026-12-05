@@ -392,6 +392,51 @@ struct PresetPacksTests {
         #expect(PowerOn.presetToSet(current: 12, playlistIds: PowerOn.playlistIds(presets), defaultId: 7) == nil)
     }
 
+    // MARK: - Chosen playlist
+
+    private func chosenFixture() throws -> (cfg: [String: Any], presets: [String: Any]) {
+        let presets = try parse(
+            #"{"3":{"n":"Fireworks","seg":{"fx":42}},"7":{"n":"Sky","playlist":{"ps":[1,2]}},"#
+                + #""12":{"n":"Chill","playlist":{"ps":[3]}},"249":{"n":"Schedule: Off","on":false},"#
+                + #""250":{"n":"Schedule: On","on":true}}"#
+        )
+        let cfg = try parse(
+            #"{"def":{"ps":7,"on":true,"bri":255},"timers":{"ins":["#
+                + #"{"en":1,"hour":18,"min":0,"macro":250,"dow":127},{"en":1,"hour":23,"min":30,"macro":249,"dow":127},"#
+                + #"{"en":1,"hour":20,"min":0,"macro":7,"dow":64},{"en":1,"hour":21,"min":0,"macro":3,"dow":127}]}}"#
+        )
+        return (cfg, presets)
+    }
+
+    @Test func turnOnMeansScheduleOnOrThePowerOnPlaylist() throws {
+        let (cfg, presets) = try chosenFixture()
+        #expect(ChosenPlaylist.turnOnPresetIds(cfg: cfg, presets: presets) == [250, 7])
+    }
+
+    @Test func turnOnSchedulesStartTheChosenPlaylistAndTheOthersStay() throws {
+        let (cfg, presets) = try chosenFixture()
+        let timers = try #require(ChosenPlaylist.retargetedTimers(cfg: cfg, presets: presets, playlistId: 12))
+        let macros = timers.compactMap { (($0 as? [String: Any])?["macro"] as? NSNumber)?.intValue }
+        #expect(macros == [12, 249, 12, 3])
+        #expect((timers[0] as? [String: Any])?["hour"] as? NSNumber == 18)
+    }
+
+    @Test func nothingToChangeWhenNoScheduleTurnsOn() throws {
+        let (_, presets) = try chosenFixture()
+        let noTurnOn = try parse(#"{"def":{"ps":7},"timers":{"ins":[{"hour":23,"min":0,"macro":249}]}}"#)
+        #expect(ChosenPlaylist.retargetedTimers(cfg: noTurnOn, presets: presets, playlistId: 12) == nil)
+        let effectAtBoot = try parse(#"{"def":{"ps":3},"timers":{"ins":[{"hour":21,"min":0,"macro":3}]}}"#)
+        #expect(ChosenPlaylist.retargetedTimers(cfg: effectAtBoot, presets: presets, playlistId: 12) == nil)
+    }
+
+    @Test func chosenConfigSetsPowerOnAndKeepsTheOtherSchedules() throws {
+        let (cfg, presets) = try chosenFixture()
+        let body = String(decoding: try ChosenPlaylist.configJSON(cfg: cfg, presets: presets, playlistId: 12), as: UTF8.self)
+        #expect(body.hasPrefix(#"{"def":{"on":true,"ps":12},"timers":{"ins":["#))
+        let plain = try ChosenPlaylist.configJSON(cfg: [:], presets: presets, playlistId: 12, brightness: 255)
+        #expect(String(decoding: plain, as: UTF8.self) == #"{"def":{"bri":255,"on":true,"ps":12}}"#)
+    }
+
     @Test func powerOnConfigOnlyTouchesThePowerOnSettings() throws {
         let full = try PowerOn.configJSON(presetId: 7, brightness: PowerOn.fullBrightness)
         #expect(String(decoding: full, as: UTF8.self) == #"{"def":{"bri":255,"on":true,"ps":7}}"#)

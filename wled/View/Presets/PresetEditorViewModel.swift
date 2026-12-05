@@ -148,7 +148,7 @@ final class PresetEditorViewModel: ObservableObject {
 
     /// Makes the lantern start `playlist` when power comes back (plugged in, after a power cut).
     func setPowerOn(_ playlist: SavedPlaylist) async -> Bool {
-        await perform { await self.installer.setPowerOn(id: playlist.id) }
+        await perform { await self.installer.choose(id: playlist.id) }
     }
 
     func delete(playlistId: Int) async -> Bool {
