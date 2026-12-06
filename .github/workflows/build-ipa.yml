@@ -1,0 +1,46 @@
+name: Build IPA
+
+# An unsigned .ipa for testing on a phone: a signing tool (e.g. Sideloadly) signs it with the tester's own
+# Apple ID. Unsigned, it carries no entitlements, so features that need a paid developer account (joining a
+# lantern's WiFi from the app) do not work in this build.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'claude/**'
+
+jobs:
+  ipa:
+    name: Build unsigned IPA
+    runs-on: macos-26
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project wled.xcodeproj \
+            -scheme wled \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+
+      - name: Package IPA
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/*.app Payload/
+          zip -qr "Sinag-${GITHUB_SHA::7}-unsigned.ipa" Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sinag-iOS-${{ github.sha }}
+          path: Sinag-*-unsigned.ipa
+          retention-days: 30
