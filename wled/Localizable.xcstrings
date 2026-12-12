@@ -893,6 +893,23 @@
         }
       }
     },
+    "Privacy Policy" : {
+      "comment" : "A link in Settings to Sinag's privacy policy.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy Policy"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Politique de confidentialité"
+          }
+        }
+      }
+    },
     "Pull to refresh" : {
       "extractionState" : "manual",
       "localizations" : {

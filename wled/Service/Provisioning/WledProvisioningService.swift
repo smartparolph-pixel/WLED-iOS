@@ -18,7 +18,7 @@ import OSLog
 final class WledProvisioningService {
 
     private let logger = Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? "ca.cgagnier.wled-native",
+        subsystem: Bundle.main.bundleIdentifier ?? "com.sinagtechlabs.sinag",
         category: "WledProvisioningService"
     )
     private let firstContactService: DeviceFirstContactService
