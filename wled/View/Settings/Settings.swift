@@ -48,6 +48,12 @@ struct Settings: View {
                             Label("WLED Documentation", systemImage: "questionmark.circle")
                         }
                     }
+                    // App Store Review Guideline 5.1.1(i): the privacy policy must be reachable inside the app.
+                    if let url = URL(string: "https://sinagtechlabs.com/privacy.html") {
+                        Link(destination: url) {
+                            Label("Privacy Policy", systemImage: "hand.raised")
+                        }
+                    }
                 } header: {
                     Text("About")
                 } footer: {
