@@ -40,10 +40,6 @@ Sinag talks to your lanterns directly over your home WiFi or the lantern's own s
 - **Firmware update checks:** Sinag asks GitHub (github.com) for the list of lantern firmware releases
   and downloads updates from it. GitHub sees your IP address, as with any website. See
   [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
-- **QR code scanning on Android:** TODO: remove this item once the app uses its own scanner. The
-  current Android build scans QR codes with Google's code scanner (Google Play services), which may
-  send device and diagnostic information to Google. See
-  [Google's privacy policy](https://policies.google.com/privacy).
 
 ## Permissions Sinag asks for
 
@@ -52,7 +48,7 @@ Sinag talks to your lanterns directly over your home WiFi or the lantern's own s
 | Local network (iOS) | Find and control lanterns on your WiFi. |
 | Location | Android needs it to list nearby WiFi networks during setup. On both platforms, optionally, to set sunrise and sunset times on a lantern. Sinag does not track your location. |
 | Face ID / fingerprint | Only if you turn on App Lock. Your biometrics never leave the phone's secure hardware. |
-| Camera (Android) | Scan a lantern's QR code to add it. Images are not stored or sent. |
+| Camera (Android) | Scan a lantern's QR code to add it. The code is read on your phone; camera images are not stored or sent. |
 
 ## Children
 
