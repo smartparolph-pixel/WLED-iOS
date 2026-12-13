@@ -38,6 +38,10 @@ struct EmptyDeviceListView: View {
             }
             .buttonStyle(.borderedProminent)
 
+            // A Parol set up on another phone and missing here: what to check.
+            CantSeeParolButton()
+                .padding(.top, 8)
+
             // App Store reviewers have no Sinag lantern: Demo Mode lets them try every screen.
             DemoModeOffer()
                 .padding(.top, 24)

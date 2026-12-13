@@ -127,6 +127,15 @@ struct DeviceListView: View {
                     }
                 }
 
+                // A Parol set up on another phone and missing here: what to check.
+                if !viewModel.onlineDevices.isEmpty || !viewModel.offlineDevices.isEmpty {
+                    CantSeeParolButton()
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 16)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
+
                 // Keep "Try Demo Mode" reachable once real lanterns fill the list (the empty view
                 // that also offers it is gone by then). Hidden while Demo Mode is on.
                 if !viewModel.onlineDevices.isEmpty || !viewModel.offlineDevices.isEmpty {
