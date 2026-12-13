@@ -1,22 +1,20 @@
 import SwiftUI
 import CoreData
 
+/// The lantern list. On wide screens (iPad, large iPhones in landscape) it sits in a sidebar
+/// next to the chosen lantern's controls; on narrow screens the controls open on top of it.
 struct DeviceListView: View {
-
     // MARK: - Properties
     @StateObject private var viewModel: DeviceWebsocketListViewModel
-
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
+    /// The lantern whose controls are open, if any.
     @State private var selection: DeviceWithState?
-
     @State private var addDeviceButtonActive: Bool = false
     @State private var provisionDeviceActive: Bool = false
     @State private var showSettingsSheet: Bool = false
     @State private var columnVisibility = NavigationSplitViewVisibility.doubleColumn
-
     @AppStorage("lastSelectedDeviceMac") private var lastSelectedDeviceMac: String = ""
-
     /// The devices shown in the list, for the bottom shortcut bar.
     private var shortcutDevices: [DeviceWithState] {
         viewModel.onlineDevices + (viewModel.showOfflineDevices ? viewModel.offlineDevices : [])
@@ -41,14 +39,13 @@ struct DeviceListView: View {
     }
 
     // MARK: - Body
-
     var body: some View {
-        NavigationSplitView(columnVisibility: $columnVisibility) {
-            list
+        NavigationSplitView(columnVisibility: $columnVisibility, sidebar: {
+            lanternList
                 .safeAreaInset(edge: .bottom) {
                     DeviceShortcutBar(devices: shortcutDevices)
                 }
-                .toolbar { toolbar }
+                .toolbar(content: listToolbar)
                 .sheet(isPresented: $addDeviceButtonActive) {
                     DeviceAddView()
                 }
@@ -62,11 +59,15 @@ struct DeviceListView: View {
                     )
                 }
                 .navigationBarTitleDisplayMode(.inline)
-        } detail: {
-            detailView
-        }
+        }, detail: {
+            chosenLanternDetail
+        })
         .navigationSplitViewStyle(.balanced)
-        .onAppear(perform: appearAction)
+        .onAppear {
+            viewModel.load()
+            viewModel.onResume()
+            viewModel.startDiscovery()
+        }
         .onChange(of: scenePhase) { newPhase in
             switch newPhase {
             case .active:
@@ -102,9 +103,10 @@ struct DeviceListView: View {
         }
     }
 
-    var list: some View {
+    // MARK: - Sidebar
+    private var lanternList: some View {
         ZStack {
-            List(selection: $selection) {
+            List(selection: Binding(get: { selection }, set: { selection = $0 })) {
                 if viewModel.localNetworkDenied {
                     Section {
                         LocalNetworkWarningView(
@@ -126,7 +128,6 @@ struct DeviceListView: View {
                         deviceRows(for: viewModel.offlineDevices)
                     }
                 }
-
                 // Keep "Try Demo Mode" reachable once real lanterns fill the list (the empty view
                 // that also offers it is gone by then). Hidden while Demo Mode is on.
                 if !viewModel.onlineDevices.isEmpty || !viewModel.offlineDevices.isEmpty {
@@ -136,9 +137,13 @@ struct DeviceListView: View {
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 }
-            }
+            } // List
             .listStyle(.plain)
-            .refreshable(action: refreshList)
+            .refreshable {
+                // Pull down: look for lanterns again and retry the ones that went quiet.
+                viewModel.startDiscovery()
+                viewModel.refreshOfflineDevices()
+            }
             .animation(.default, value: viewModel.localNetworkDenied)
 
             if viewModel.onlineDevices.isEmpty && viewModel.offlineDevices.isEmpty && !viewModel.localNetworkDenied {
@@ -155,10 +160,10 @@ struct DeviceListView: View {
         .animation(.easeInOut, value: viewModel.showHiddenDevices)
         .navigationTitle("Device List")
     }
-        
+
     @ViewBuilder
     private func deviceRows(for devices: [DeviceWithState]) -> some View {
-        ForEach(devices) { device in
+        ForEach(devices, id: \.id) { device in
             DeviceListItemView(
                 device: device,
                 isSelected: selection == device,
@@ -197,22 +202,21 @@ struct DeviceListView: View {
         }
     }
 
-    @ViewBuilder
-    private var detailView: some View {
-        if let device = selection {
-            NavigationStack {
-                DeviceView(device: device)
+    // MARK: - Detail
+    /// The chosen lantern's controls, or a prompt to choose one while nothing is chosen.
+    private var chosenLanternDetail: some View {
+        Group {
+            if let chosen = selection {
+                NavigationStack { DeviceView(device: chosen) }
+            } else {
+                Text("Select A Device").font(.title2)
             }
-        } else {
-            Text("Select A Device")
-                .font(.title2)
         }
     }
 
     // MARK: - Toolbar
-
     @ToolbarContentBuilder
-    private var toolbar: some ToolbarContent {
+    private func listToolbar() -> some ToolbarContent {
         ToolbarItem(placement: .principal) {
             // Color lockup in light mode, reversed lockup in dark mode (see the asset's appearances).
             Image(.sinagLockup)
@@ -237,7 +241,6 @@ struct DeviceListView: View {
             } label: {
                 Label("Add Parol", systemImage: "plus")
             }
-
             // 2. Settings Button
             Button {
                 settingsAction { showSettingsSheet = true }
@@ -247,56 +250,7 @@ struct DeviceListView: View {
         }
     }
 
-    var addButton: some View {
-        Button {
-            addDeviceButtonActive.toggle()
-        } label: {
-            Label("Add New Device", systemImage: "plus")
-        }
-    }
-
-    var visibilityButton: some View {
-        Button {
-            withAnimation {
-                viewModel.showHiddenDevices.toggle()
-            }
-        } label: {
-            if viewModel.showHiddenDevices {
-                Label("Hide Hidden Devices", systemImage: "eye.slash")
-            } else {
-                Label("Show Hidden Devices", systemImage: "eye")
-            }
-        }
-    }
-
-    var hideOfflineButton: some View {
-        Button {
-            withAnimation {
-                viewModel.showOfflineDevices.toggle()
-            }
-        } label: {
-            if viewModel.showOfflineDevices {
-                Label("Hide Offline Devices", systemImage: "wifi")
-            } else {
-                Label("Show Offline Devices", systemImage: "wifi.slash")
-            }
-        }
-    }
-
-    // MARK: - Actions
-
-    @Sendable
-    private func refreshList() async {
-        viewModel.startDiscovery()
-        viewModel.refreshOfflineDevices()
-    }
-
-    private func appearAction() {
-        viewModel.load()
-        viewModel.onResume()
-        viewModel.startDiscovery()
-    }
-
+    // MARK: - Helpers
     /// Runs an action that opens or changes settings, after Face ID, Touch ID or the passcode when App Lock
     /// is set to Settings Only.
     private func settingsAction(_ action: @escaping @MainActor () -> Void) {
