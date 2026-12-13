@@ -45,9 +45,10 @@ struct Settings: View {
                 DemoModeSettingsSection()
 
                 Section {
-                    if let url = URL(string: "https://kno.wled.ge/") {
+                    // Same page as the App Store listing's Support URL.
+                    if let url = URL(string: "https://sinagtechlabs.com/support.html") {
                         Link(destination: url) {
-                            Label("WLED Documentation", systemImage: "questionmark.circle")
+                            Label("Help & Support", systemImage: "questionmark.circle")
                         }
                     }
                     // App Store Review Guideline 5.1.1(i): the privacy policy must be reachable inside the app.
