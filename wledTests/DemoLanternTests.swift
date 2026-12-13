@@ -64,8 +64,11 @@ struct DemoLanternTests {
         let wasOn = DemoLantern.bool(lantern.state["on"]) ?? false
         let (response, _) = post(api, "/json/state", #"{"on":"t","v":true}"#)
         #expect(DemoLantern.bool(lantern.state["on"]) == !wasOn)
-        #expect(object(response)["state"] != nil)
-        #expect(object(response)["info"] != nil)
+        // Like WLED: /json/state answers with the state alone, /json/si with state and info.
+        #expect(DemoLantern.bool(object(response)["on"]) == !wasOn)
+        let (both, _) = post(api, "/json/si", #"{"v":true}"#)
+        #expect(object(both)["state"] != nil)
+        #expect(object(both)["info"] != nil)
     }
 
     @Test func savesAppliesAndDeletesPresets() {
