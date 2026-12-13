@@ -85,3 +85,17 @@ struct SessionStoreTests {
         #expect(!session.description.contains("secret-token"))
     }
 }
+
+@MainActor
+struct SplashPhaseTests {
+
+    @Test func storeBuildsSkipLogIn() {
+        #expect(AppSession.phaseAfterSplash(accountsEnabled: false, hasSession: false) == .signedIn)
+        #expect(AppSession.phaseAfterSplash(accountsEnabled: false, hasSession: true) == .signedIn)
+    }
+
+    @Test func withAccountsLogInIsAskedOnlyWhenSignedOut() {
+        #expect(AppSession.phaseAfterSplash(accountsEnabled: true, hasSession: false) == .signedOut)
+        #expect(AppSession.phaseAfterSplash(accountsEnabled: true, hasSession: true) == .signedIn)
+    }
+}

@@ -18,16 +18,31 @@ struct DeviceEditView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 10) {
-                Card(style: .device(color: device.currentColor)) {
+                Card {
                     DeviceInfoTwoRows(device: device)
                 }
                 .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
 
+                if device.isDirect {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Moved to a new place? Connect the Parol to the WiFi there.")
+                            .font(.callout)
+                        NavigationLink("Connect to a new WiFi") { homeWifi }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
                 VStack(alignment: .leading) {
-                    Text("Custom Name")
-                    TextField("Custom Name", text: $viewModel.customName)
+                    Text("Lantern Name")
+                    TextField("Lantern Name", text: $viewModel.lanternName)
                         .submitLabel(.done)
+                        .textInputAutocapitalization(.words)
                         .textFieldStyle(RoundedBorderTextFieldStyle())
+                    Text(viewModel.renameHint)
+                        .font(.caption)
+                        .foregroundStyle(
+                            viewModel.renameStatus == .empty || viewModel.renameStatus == .tooLong ? .red : .secondary
+                        )
                 }
 
                 Toggle("Hide this Device", isOn: $viewModel.hideDevice)
@@ -66,6 +81,40 @@ struct DeviceEditView: View {
                     .animation(.default, value: viewModel.isCheckingForUpdates)
                 }
 
+                NavigationLink {
+                    TimezonePickerView(address: device.address)
+                } label: {
+                    Label("Set Device Time Zone", systemImage: "globe")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .padding(.top)
+
+                NavigationLink {
+                    homeWifi
+                } label: {
+                    Label("Home WiFi", systemImage: "house")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+
+                NavigationLink {
+                    LanternWifiView(address: device.address, mac: device.device.macAddress)
+                } label: {
+                    Label("Parol WiFi", systemImage: "wifi")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+
+                NavigationLink {
+                    PresetPacksView(device: device)
+                } label: {
+                    Label("Presets & Playlists", systemImage: "sparkles")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .padding(.bottom)
+
                 Text("Mac Address: \(device.device.macAddress ?? "Unknown")")
                     .font(.caption)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -77,6 +126,12 @@ struct DeviceEditView: View {
         }
         .navigationTitle("Edit Device")
         .navigationBarTitleDisplayMode(.large)
+    }
+
+    private var homeWifi: some View {
+        HomeWifiView(
+            address: device.address, firmwareVersion: device.stateInfo?.info.version, direct: device.isDirect
+        )
     }
 }
 

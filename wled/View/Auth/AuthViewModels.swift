@@ -1,26 +1,50 @@
 import Foundation
 
-/// Which part of the app is showing. An account is required before the device screens open.
+/// Sinag account screens (log in, sign up, sign out). Off in release and store builds until a real account backend
+/// exists: it also needs Sign in with Apple, in-app account deletion and new App Store privacy answers.
+enum SinagFeatures {
+    #if DEBUG
+    static let accounts = true
+    #else
+    static let accounts = false
+    #endif
+}
+
+/// Which part of the app is showing. With accounts on, an account is required before the device screens open;
+/// without them (store builds) the splash goes straight to the device list.
 @MainActor
 final class AppSession: ObservableObject {
     enum Phase: Equatable { case splash, signedOut, signedIn }
 
     @Published private(set) var phase: Phase = .splash
     let auth: AuthService
+    let accountsEnabled: Bool
 
     // TODO(auth): replace FakeAuthService with the Supabase implementation once it exists.
-    init(auth: AuthService = FakeAuthService(store: KeychainSessionStore())) {
+    init(
+        auth: AuthService = FakeAuthService(store: KeychainSessionStore()),
+        accountsEnabled: Bool = SinagFeatures.accounts
+    ) {
         self.auth = auth
+        self.accountsEnabled = accountsEnabled
+    }
+
+    /// Log in is asked for only when accounts are on and nobody is signed in.
+    static func phaseAfterSplash(accountsEnabled: Bool, hasSession: Bool) -> Phase {
+        accountsEnabled && !hasSession ? .signedOut : .signedIn
     }
 
     /// Shows the splash for at least 1.5 s, then routes on whether a session exists.
     func start() async {
         guard phase == .splash else { return }
         let started = ContinuousClock.now
-        let session = await auth.currentSession()
+        var hasSession = false
+        if accountsEnabled {
+            hasSession = await auth.currentSession() != nil
+        }
         let remaining = Duration.milliseconds(1_500) - (ContinuousClock.now - started)
         if remaining > .zero { try? await Task.sleep(for: remaining) }
-        phase = session == nil ? .signedOut : .signedIn
+        phase = Self.phaseAfterSplash(accountsEnabled: accountsEnabled, hasSession: hasSession)
     }
 
     func didSignIn() { phase = .signedIn }

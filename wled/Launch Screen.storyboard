@@ -17,7 +17,7 @@
                         <rect key="frame" x="0.0" y="0.0" width="430" height="932"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
-                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="wled_logo_akemi" translatesAutoresizingMaskIntoConstraints="NO" id="ZgG-Z2-bVX">
+                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="SinagAppIcon" translatesAutoresizingMaskIntoConstraints="NO" id="ZgG-Z2-bVX">
                                 <rect key="frame" x="95" y="247.66666666666663" width="240" height="128"/>
                                 <constraints>
                                     <constraint firstAttribute="width" constant="240" id="9Yh-VZ-gIX"/>
@@ -39,7 +39,7 @@
         </scene>
     </scenes>
     <resources>
-        <image name="wled_logo_akemi" width="614" height="192"/>
+        <image name="SinagAppIcon" width="512" height="512"/>
         <systemColor name="systemBackgroundColor">
             <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
         </systemColor>
