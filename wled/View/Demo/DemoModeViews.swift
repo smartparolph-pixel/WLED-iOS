@@ -1,19 +1,21 @@
 import SwiftUI
 
-// MARK: - Offer on the empty list and the Add screen
+// MARK: - Offer on the list and the Add screen
 
-/// "No lantern yet?" hint with a button that starts Demo Mode.
-/// App Store reviewers have no Sinag lantern, so this is how they reach every screen.
+/// A hint with a button that starts Demo Mode, on the empty list, at the end of the lantern list
+/// and on the Add screen. App Store reviewers have no Sinag lantern, so this is how they reach every screen.
+/// Only offered, never turned on by itself.
 struct DemoModeOffer: View {
     @ObservedObject private var demoMode = DemoMode.shared
     @State private var failed = false
+    var hint: LocalizedStringKey = "No lantern yet? Try a simulated Parol to explore the app."
     /// Called after the demo lantern is in the list, e.g. to close the Add screen.
     var onStarted: () -> Void = {}
 
     var body: some View {
         if !demoMode.isOn {
             VStack(spacing: 8) {
-                Text("No lantern yet? Try a simulated Parol to explore the app.")
+                Text(hint)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

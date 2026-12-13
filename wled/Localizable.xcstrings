@@ -872,6 +872,23 @@
         }
       }
     },
+    "No lantern nearby? Try a simulated Parol." : {
+      "comment" : "Hint next to the Demo Mode button, below the lantern list.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No lantern nearby? Try a simulated Parol."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas de lanterne à proximité? Essayez un parol simulé."
+          }
+        }
+      }
+    },
     "No lantern yet? Try a simulated Parol to explore the app." : {
       "comment" : "Hint next to the Demo Mode button.",
       "localizations" : {

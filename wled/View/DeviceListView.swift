@@ -126,6 +126,16 @@ struct DeviceListView: View {
                         deviceRows(for: viewModel.offlineDevices)
                     }
                 }
+
+                // Keep "Try Demo Mode" reachable once real lanterns fill the list (the empty view
+                // that also offers it is gone by then). Hidden while Demo Mode is on.
+                if !viewModel.onlineDevices.isEmpty || !viewModel.offlineDevices.isEmpty {
+                    DemoModeOffer(hint: "No lantern nearby? Try a simulated Parol.")
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 24)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
             }
             .listStyle(.plain)
             .refreshable(action: refreshList)
