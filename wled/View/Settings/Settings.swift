@@ -35,9 +35,8 @@ struct Settings: View {
                         Label("Show Hidden Devices", systemImage: "eye")
                     }
 
-                    Toggle(isOn: $showOfflineDevices) {
-                        Label("Show Offline Devices", systemImage: "wifi.slash")
-                    }
+                    // Lanterns that stopped answering are listed under "Offline Devices" when on.
+                    Toggle(isOn: $showOfflineDevices) { Label("Show Offline Devices", systemImage: "wifi.slash") }
                 }
 
                 appLockSection
@@ -57,12 +56,21 @@ struct Settings: View {
                             Label("Privacy Policy", systemImage: "hand.raised")
                         }
                     }
+                    // GPL-3.0: keeps the original author's credit and the licenses visible in the app.
+                    NavigationLink {
+                        AcknowledgementsView()
+                    } label: {
+                        Label("Acknowledgements", systemImage: "heart")
+                    }
                 } header: {
                     Text("About")
                 } footer: {
                     let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
-                    Text("Sinag version \(version)")
-                        .frame(maxWidth: .infinity)
+                    VStack(alignment: .center) {
+                        Text("Sinag version \(version)")
+                        Text("Based on WLED Native by Moustachauve")
+                    }
+                    .frame(maxWidth: .infinity)
                 }
 
             }

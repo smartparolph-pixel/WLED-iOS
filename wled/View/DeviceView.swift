@@ -7,8 +7,6 @@ struct DeviceView: View {
     @State var showDownloadFinished = false
     @State var shouldWebViewRefresh = false
 
-    @State var showEditDeviceView = false
-
     var body: some View {
         ZStack {
             VStack(spacing: 0) {
@@ -36,7 +34,7 @@ struct DeviceView: View {
         }
         .navigationTitle(device.device.displayName)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { toolbar }
+        .toolbar(content: deviceToolbar)
     }
 
     private var webView: some View {
@@ -53,8 +51,9 @@ struct DeviceView: View {
         }
     }
 
+    /// Lantern name and status in the middle; Schedule, Settings and Refresh on the side.
     @ToolbarContentBuilder
-    var toolbar: some ToolbarContent {
+    private func deviceToolbar() -> some ToolbarContent {
         ToolbarItem(placement: .principal) {
             DeviceInfoTwoRows(device: device)
         }
@@ -81,12 +80,11 @@ struct DeviceView: View {
                 Label("Settings", systemImage: "gear")
                 // This badge only works on iOS 26+, but that's fine.
                     .badge(getToolbarBadgeCount())
-            }
-        }
-        ToolbarItem(placement: .automatic) {
-            Button("Refresh", systemImage: "arrow.clockwise") {
-                shouldWebViewRefresh = true
-            }
+            } // NavigationLink
+        } // ToolbarItem
+        // Reloads the lantern's page, e.g. after it restarts.
+        ToolbarItem {
+            Button("Refresh", systemImage: "arrow.clockwise") { shouldWebViewRefresh = true }
         }
     }
 
