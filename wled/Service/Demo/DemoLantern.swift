@@ -75,7 +75,7 @@ final class DemoLantern {
             "repo": "wled/WLED",
             "leds": [
                 "count": Self.ledCount, "pwr": estimatedMilliamps(), "fps": 42, "maxpwr": Self.maxMilliamps,
-                "maxseg": 32, "bootps": 0, "seglc": [1], "lc": 1, "rgbw": false, "wv": 0, "cct": 0,
+                "maxseg": 32, "bootps": 0, "seglc": [1], "lc": 1, "rgbw": false, "wv": 0, "cct": 0
             ] as JSON,
             "str": false,
             "name": name,
@@ -105,7 +105,7 @@ final class DemoLantern {
             "product": "FOSS",
             "mac": Self.mac,
             "ip": "127.0.0.1",
-            "deviceId": "demo-parol",
+            "deviceId": "demo-parol"
         ]
     }
 
@@ -165,7 +165,7 @@ final class DemoLantern {
                 "bri": Self.int(state["bri"]) ?? 160,
                 "transition": Self.int(state["transition"]) ?? 7,
                 "mainseg": 0,
-                "seg": state["seg"] ?? [Any](),
+                "seg": state["seg"] ?? [Any]()
             ]
             if let name = body["n"] as? String { content["n"] = name }
             if let quickLoad = body["ql"] as? String { content["ql"] = quickLoad }
@@ -289,7 +289,7 @@ final class DemoLantern {
             "udpn": ["send": false, "recv": true, "sgrp": 1, "rgrp": 1] as JSON,
             "lor": 0,
             "mainseg": 0,
-            "seg": [defaultSegment()],
+            "seg": [defaultSegment()]
         ]
     }
 
@@ -299,7 +299,7 @@ final class DemoLantern {
             "frz": false, "bri": 255, "cct": 127, "set": 0, "n": "",
             "col": [[255, 170, 0], [0, 0, 0], [0, 0, 0]],
             "fx": 0, "sx": 128, "ix": 128, "pal": 0, "c1": 128, "c2": 128, "c3": 16, "sel": true, "rev": false,
-            "mi": false, "o1": false, "o2": false, "o3": false, "si": 0, "m12": 0,
+            "mi": false, "o1": false, "o2": false, "o3": false, "si": 0, "m12": 0
         ]
     }
 
@@ -310,11 +310,11 @@ final class DemoLantern {
             "ap": ["ssid": "WLED-AP", "pskl": 8, "chan": 1, "hide": 0, "behav": 0] as JSON,
             "if": [
                 "ntp": [
-                    "en": true, "host": "0.wled.pool.ntp.org", "tz": 19, "offset": 0, "ampm": false, "ln": 0, "lt": 0,
-                ] as JSON,
+                    "en": true, "host": "0.wled.pool.ntp.org", "tz": 19, "offset": 0, "ampm": false, "ln": 0, "lt": 0
+                ] as JSON
             ],
             "hw": ["led": ["total": ledCount, "maxpwr": maxMilliamps]],
-            "timers": ["ins": [Any]()],
+            "timers": ["ins": [Any]()]
         ]
     }
 }

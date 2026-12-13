@@ -27,7 +27,7 @@ final class DemoMode: ObservableObject {
     private let persistence: PersistenceController
     private var server: DemoLanternServer?
 
-    private static var saveURL: URL? {
+    private nonisolated static var saveURL: URL? {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
             .appendingPathComponent("demo-lantern.json")
     }

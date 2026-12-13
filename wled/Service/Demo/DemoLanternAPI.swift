@@ -155,7 +155,7 @@ final class DemoLanternAPI {
             }
         }
         let data = (try? JSONSerialization.data(withJSONObject: object)) ?? Data()
-        return String(decoding: data, as: UTF8.self)
+        return String(bytes: data, encoding: .utf8) ?? ""
     }
 
     private static let success = #"{"success":true}"#
@@ -183,7 +183,7 @@ final class DemoLanternAPI {
               let headersEnd = body.range(of: Data("\r\n\r\n".utf8), in: start.upperBound..<body.endIndex),
               let end = body.range(of: Data("\r\n--\(boundary)".utf8), in: headersEnd.upperBound..<body.endIndex)
         else { return nil }
-        let headers = String(decoding: body[start.upperBound..<headersEnd.lowerBound], as: UTF8.self)
+        let headers = String(bytes: body[start.upperBound..<headersEnd.lowerBound], encoding: .utf8) ?? ""
         guard let nameStart = headers.range(of: "filename=\"") else { return nil }
         let name = headers[nameStart.upperBound...].prefix { $0 != "\"" }
         return (String(name), Data(body[headersEnd.upperBound..<end.lowerBound]))

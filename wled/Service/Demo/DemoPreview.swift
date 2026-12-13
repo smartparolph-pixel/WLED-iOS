@@ -10,7 +10,7 @@ enum DemoAnimation: Sendable, Equatable {
         (.rainbow, ["rainbow", "colorloop", "pride", "aurora"]),
         (.twinkle, ["twinkle", "sparkle", "glitter", "starburst", "fireworks", "dissolve", "halloween"]),
         (.fire, ["fire", "flame", "lava"]),
-        (.chase, ["chase", "wipe", "scan", "running", "theater", "comet", "sweep", "larson", "train"]),
+        (.chase, ["chase", "wipe", "scan", "running", "theater", "comet", "sweep", "larson", "train"])
     ]
 
     /// Picks the family from the effect's name, e.g. "Rainbow Runner" → `.rainbow`.

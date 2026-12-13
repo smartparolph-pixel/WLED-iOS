@@ -169,7 +169,7 @@ final class DemoLanternServer: @unchecked Sendable {
                 case 0x0, 0x1:
                     message.append(frame.payload)
                     if frame.isFinal {
-                        self.handleMessage(String(decoding: message, as: UTF8.self), from: connection)
+                        self.handleMessage(String(bytes: message, encoding: .utf8) ?? "", from: connection)
                         message.removeAll()
                     }
                 default:
@@ -224,7 +224,7 @@ struct HTTPRequest {
 
     init?(_ buffer: Data) {
         guard let headerEnd = buffer.range(of: Data("\r\n\r\n".utf8)) else { return nil }
-        let head = String(decoding: buffer[buffer.startIndex..<headerEnd.lowerBound], as: UTF8.self)
+        let head = String(bytes: buffer[buffer.startIndex..<headerEnd.lowerBound], encoding: .utf8) ?? ""
         var lines = head.components(separatedBy: "\r\n")
         let requestLine = lines.removeFirst().split(separator: " ")
         guard requestLine.count >= 2 else { return nil }
