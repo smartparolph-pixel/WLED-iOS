@@ -7,8 +7,8 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "WLED"
+            "state" : "translated",
+            "value" : "Sinag"
           }
         }
       }
@@ -19,14 +19,14 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "WLED uses the local network to connect to WLED devices around you."
+            "state" : "translated",
+            "value" : "Sinag uses your local network to find and control your SmartParol lanterns."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "WLED utilise le réseau local pour découvrir les appareils autour de vous."
+            "value" : "Sinag utilise votre réseau local pour trouver et contrôler vos lanternes SmartParol."
           }
         }
       }

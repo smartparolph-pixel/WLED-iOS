@@ -15,7 +15,7 @@ actor DeviceFirstContactService {
 
     private let persistenceController: PersistenceController
     private let urlSession: URLSession
-    private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "ca.cgagnier.wled-native", category: "DeviceFirstContactService")
+    private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.sinagtechlabs.sinag", category: "DeviceFirstContactService")
 
     enum ServiceError: LocalizedError {
         case invalidURL
@@ -87,9 +87,11 @@ actor DeviceFirstContactService {
                 return false
             }
 
-            if existingDevice.address != address {
+            // The lantern's own address (4.3.2.1) only works on its WiFi: keep the saved home one.
+            let newAddress = DirectConnection.addressToSave(saved: existingDevice.address, newAddress: cleanAddress)
+            if existingDevice.address != newAddress {
                 logger.info("Fast update: IP changed for \(existingDevice.originalName ?? "Unknown") (\(macAddress))")
-                existingDevice.address = cleanAddress
+                existingDevice.address = newAddress
 
                 do {
                     try context.save()
@@ -160,7 +162,9 @@ actor DeviceFirstContactService {
                     device = existingDevice
                 } else {
                     logger.debug("Updating existing device: \(macAddress)")
-                    existingDevice.address = hostname
+                    existingDevice.address = DirectConnection.addressToSave(
+                        saved: existingDevice.address, newAddress: hostname
+                    )
                     existingDevice.originalName = name
                     device = existingDevice
                 }
