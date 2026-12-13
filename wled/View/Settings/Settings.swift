@@ -57,12 +57,21 @@ struct Settings: View {
                             Label("Privacy Policy", systemImage: "hand.raised")
                         }
                     }
+                    // GPL-3.0: keeps the original author's credit and the licenses visible in the app.
+                    NavigationLink {
+                        AcknowledgementsView()
+                    } label: {
+                        Label("Acknowledgements", systemImage: "heart")
+                    }
                 } header: {
                     Text("About")
                 } footer: {
                     let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
-                    Text("Sinag version \(version)")
-                        .frame(maxWidth: .infinity)
+                    VStack(alignment: .center) {
+                        Text("Sinag version \(version)")
+                        Text("Based on WLED Native by Moustachauve")
+                    }
+                    .frame(maxWidth: .infinity)
                 }
 
             }
