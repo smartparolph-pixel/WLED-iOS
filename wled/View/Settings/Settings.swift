@@ -42,6 +42,8 @@ struct Settings: View {
 
                 appLockSection
 
+                DemoModeSettingsSection()
+
                 Section {
                     if let url = URL(string: "https://kno.wled.ge/") {
                         Link(destination: url) {

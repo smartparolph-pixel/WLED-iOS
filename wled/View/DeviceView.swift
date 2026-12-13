@@ -11,16 +11,14 @@ struct DeviceView: View {
 
     var body: some View {
         ZStack {
-            WebView(url: getDeviceAddress(), reload: $shouldWebViewRefresh) { _ in
-                withAnimation {
-                    showDownloadFinished = true
+            VStack(spacing: 0) {
+                if DemoMode.isDemo(device.device) {
+                    // The simulated lantern, so reviewers see each change they make below.
+                    ParolPreviewView()
+                        .padding(.horizontal)
+                        .padding(.vertical, 8)
                 }
-                Task {
-                    try await Task.sleep(for: .seconds(3))
-                    withAnimation {
-                        showDownloadFinished = false
-                    }
-                }
+                webView
             }
             if showDownloadFinished {
                 VStack {
@@ -39,6 +37,20 @@ struct DeviceView: View {
         .navigationTitle(device.device.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
+    }
+
+    private var webView: some View {
+        WebView(url: getDeviceAddress(), reload: $shouldWebViewRefresh) { _ in
+            withAnimation {
+                showDownloadFinished = true
+            }
+            Task {
+                try await Task.sleep(for: .seconds(3))
+                withAnimation {
+                    showDownloadFinished = false
+                }
+            }
+        }
     }
 
     @ToolbarContentBuilder
