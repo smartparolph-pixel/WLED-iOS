@@ -38,6 +38,10 @@ struct EmptyDeviceListView: View {
             }
             .buttonStyle(.borderedProminent)
 
+            // App Store reviewers have no Sinag lantern: Demo Mode lets them try every screen.
+            DemoModeOffer()
+                .padding(.top, 24)
+
             if hasHiddenDevices && !showHiddenDevices {
                 VStack {
                     Text("Some of your devices are hidden")

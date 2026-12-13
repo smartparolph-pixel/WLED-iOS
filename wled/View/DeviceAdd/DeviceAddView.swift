@@ -15,6 +15,8 @@ struct DeviceAddView: View {
                         viewModel: viewModel,
                         errorMessage: errorMessage,
                     )
+                    DemoModeOffer { dismiss() }
+                        .padding(.top, 16)
                 case .adding:
                     DeviceAddStep2LoadingView(address: viewModel.address)
                 case .success(let device):

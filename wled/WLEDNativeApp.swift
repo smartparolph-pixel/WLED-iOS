@@ -16,6 +16,8 @@ struct WLEDNativeApp: App {
                 .environment(\.managedObjectContext, persistenceController.container.viewContext)
                 .onAppear {
                     refreshVersionsSync()
+                    // Keeps the demo lantern answering if Demo Mode was left on.
+                    DemoMode.shared.resumeIfOn()
                 }
                 .onOpenURL { url in
                     guard let address = ParolShareLink.address(from: url) else { return }
