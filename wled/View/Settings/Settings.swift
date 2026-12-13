@@ -35,9 +35,8 @@ struct Settings: View {
                         Label("Show Hidden Devices", systemImage: "eye")
                     }
 
-                    Toggle(isOn: $showOfflineDevices) {
-                        Label("Show Offline Devices", systemImage: "wifi.slash")
-                    }
+                    // Lanterns that stopped answering are listed under "Offline Devices" when on.
+                    Toggle(isOn: $showOfflineDevices) { Label("Show Offline Devices", systemImage: "wifi.slash") }
                 }
 
                 appLockSection

@@ -26,5 +26,3 @@ extension Device {
         return (red << 16) | (green << 8) | blue
     }
 }
-
-extension Device: Observable { }
